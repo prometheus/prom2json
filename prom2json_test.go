@@ -391,6 +391,128 @@ var tcs = []testCase{
 			},
 		},
 	},
+	testCase{
+		name: "test gauge histogram",
+		mFamily: &dto.MetricFamily{
+			Name: strPtr("gauge_histogram1"),
+			Type: metricTypePtr(dto.MetricType_GAUGE_HISTOGRAM),
+			Metric: []*dto.Metric{
+				&dto.Metric{
+					Label: []*dto.LabelPair{
+						createLabelPair("tag1", "abc"),
+					},
+					Histogram: &dto.Histogram{
+						SampleCount: uintPtr(3),
+						SampleSum:   floatPtr(4.5),
+						Bucket: []*dto.Bucket{
+							createBucket(1.0, 1),
+							createBucket(5.0, 3),
+						},
+					},
+				},
+			},
+		},
+		output: &Family{
+			Name: "gauge_histogram1",
+			Help: "",
+			Type: "GAUGE_HISTOGRAM",
+			Metrics: []any{
+				Histogram{
+					Labels: map[string]string{
+						"tag1": "abc",
+					},
+					Buckets: map[string]string{
+						"1": "1",
+						"5": "3",
+					},
+					Count: "3",
+					Sum:   "4.5",
+				},
+			},
+		},
+	},
+	testCase{
+		name: "test zero-only native histogram",
+		mFamily: &dto.MetricFamily{
+			Name: strPtr("histogram_zero_only"),
+			Type: metricTypePtr(dto.MetricType_HISTOGRAM),
+			Metric: []*dto.Metric{
+				&dto.Metric{
+					Label: []*dto.LabelPair{
+						createLabelPair("tag1", "abc"),
+					},
+					Histogram: &dto.Histogram{
+						SampleCount:   uintPtr(5),
+						SampleSum:     floatPtr(0),
+						Schema:        int32Ptr(1),
+						ZeroThreshold: floatPtr(0.001),
+						ZeroCount:     uintPtr(5),
+					},
+				},
+			},
+		},
+		output: &Family{
+			Name: "histogram_zero_only",
+			Help: "",
+			Type: "HISTOGRAM",
+			Metrics: []any{
+				Histogram{
+					Labels: map[string]string{
+						"tag1": "abc",
+					},
+					Buckets: [][]any{
+						{
+							uint64(3),
+							"-0.001",
+							"0.001",
+							"5",
+						},
+					},
+					Count: "5",
+					Sum:   "0",
+				},
+			},
+		},
+	},
+	testCase{
+		name: "test zero-only native float gauge histogram",
+		mFamily: &dto.MetricFamily{
+			Name: strPtr("gauge_histogram_zero_float"),
+			Type: metricTypePtr(dto.MetricType_GAUGE_HISTOGRAM),
+			Metric: []*dto.Metric{
+				&dto.Metric{
+					Label: []*dto.LabelPair{},
+					Histogram: &dto.Histogram{
+						SampleCountFloat: floatPtr(5.5),
+						SampleSum:        floatPtr(0),
+						Schema:           int32Ptr(1),
+						ZeroThreshold:    floatPtr(0.001),
+						ZeroCountFloat:   floatPtr(5.5),
+					},
+				},
+			},
+		},
+		output: &Family{
+			Name: "gauge_histogram_zero_float",
+			Help: "",
+			Type: "GAUGE_HISTOGRAM",
+			Metrics: []any{
+				Histogram{
+					Labels: map[string]string{},
+					Buckets: [][]any{
+						{
+							uint64(3),
+							"-0.001",
+							"0.001",
+							"5.5",
+						},
+					},
+					Count: "5.5",
+					Sum:   "0",
+				},
+			},
+		},
+	},
 }
 
 func TestConvertToMetricFamily(t *testing.T) {

@@ -90,7 +90,7 @@ func NewFamily(dtoMF *dto.MetricFamily) *Family {
 				Count:       fmt.Sprint(m.GetSummary().GetSampleCount()),
 				Sum:         fmt.Sprint(m.GetSummary().GetSampleSum()),
 			}
-		case dto.MetricType_HISTOGRAM:
+		case dto.MetricType_HISTOGRAM, dto.MetricType_GAUGE_HISTOGRAM:
 			mf.Metrics[i] = makeHistogram(m)
 		default:
 			mf.Metrics[i] = Metric{
@@ -123,8 +123,9 @@ func makeHistogram(m *dto.Metric) Histogram {
 		TimestampMs: makeTimestamp(m),
 		Sum:         fmt.Sprint(dtoH.GetSampleSum()),
 	}
-	// A native histogram is marked by at least one span.
-	if len(dtoH.GetNegativeSpan())+len(dtoH.GetPositiveSpan()) > 0 {
+	// A native histogram is marked by at least one span or a populated zero bucket.
+	if len(dtoH.GetNegativeSpan())+len(dtoH.GetPositiveSpan()) > 0 ||
+		dtoH.GetZeroCount() > 0 || dtoH.GetZeroCountFloat() > 0 {
 		h, fh := histogram.NewModelHistogram(dtoH)
 		if h == nil {
 			// float histogram
